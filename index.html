@@ -85,6 +85,9 @@ form .plein,form .plein~button{min-height:54px;border-radius:27px;font-size:17px
 #up button{width:100%;height:100%;padding:16px 20px;border-radius:20px;font-size:17px;text-align:left;overflow-wrap:anywhere}
 #up small{display:block;color:var(--gris);font-size:15px;font-weight:400}
 
+#autre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+#autre p{flex:1 1 260px}
+
 #setup{max-width:640px;margin:26px auto}
 summary{text-decoration:underline;text-underline-offset:4px;display:flex;align-items:center;min-height:48px;margin-top:8px;font-weight:600;cursor:pointer}
 ol{margin:4px 0 18px;padding-left:22px}
@@ -99,7 +102,7 @@ ol li+li{margin-top:8px}
 @media(min-width:1000px){
 :root{--gout:40px}
 main{grid-template-columns:minmax(0,1fr) 350px;gap:24px;padding-block:36px 60px}
-.mois,#soon{grid-column:1/-1}
+.mois,#soon,#autre{grid-column:1/-1}
 .panneau{align-self:start}
 .une{padding-block:52px 46px}
 .glisse{justify-content:space-between}
@@ -119,6 +122,7 @@ main{grid-template-columns:minmax(0,1fr) 350px;gap:24px;padding-block:36px 60px}
 <div class="large" id="setup" hidden><div class="carte">
 <p>Pour voir le planning, ouvre cette page avec le lien que Morgan t’a envoyé.</p>
 <details id="moi"><summary>Je suis Morgan</summary>
+<p>Ton planning s’ouvre déjà sur un autre appareil ? Là-bas, touche « Copier mon lien » en bas de la page, puis envoie-toi ce lien. Sinon, crée une clé :</p>
 <ol>
 <li><a href="https://github.com/settings/personal-access-tokens/new?name=Planning&amp;description=Lecture+et+notes+du+planning&amp;target_name=MrKiwiii&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener">Ouvre la page des clés GitHub</a>. Elle est déjà remplie, sauf le point suivant.</li>
 <li>Sous « Repository access », choisis « Only select repositories », puis <b>planning-donnees</b> et rien d’autre.</li>
@@ -159,6 +163,7 @@ main{grid-template-columns:minmax(0,1fr) 350px;gap:24px;padding-block:36px 60px}
 <button type="button" id="undo" hidden>Remettre la note</button>
 </section>
 <section id="soon"><h2>Notes à venir</h2><ul id="up"></ul></section>
+<section id="autre" class="carte"><p>Pour ouvrir le planning sur un autre appareil, envoie-toi ton lien. Ne le donne à personne d’autre.</p><button type="button" id="mine" aria-live="polite">Copier mon lien</button></section>
 </main>
 <script>
 {
@@ -313,6 +318,8 @@ const load=()=>turn(async()=>{
     repos=new Set(all.flatMap(v=>v.repos).filter(isDay));vac=all.flatMap(v=>v.vacances).filter(v=>isDay(v.du)&&isDay(v.au));
     keep(n.data);loaded=true;
     try{localStorage.setItem('planning-lien',link)}catch{}
+    // favori et icône d'écran d'accueil retiennent l'adresse, pas la mémoire du navigateur
+    if(!location.hash)history.replaceState(null,'','#'+link);
     $('main').hidden=false;$('setup').hidden=true;$('invite').hidden=who!=='Morgan';render();
   }catch(e){
     if(e.status===401||e.status===404){ask('Lien à refaire.',who==='Morgan'?'La clé ne marche plus.':'Demandes-en un à Morgan.');$('moi').open=who==='Morgan'}
@@ -326,11 +333,12 @@ $('days').onkeydown=e=>{const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:
 $('form').onsubmit=save;
 $('cancel').onclick=()=>{S.edit=null;fill();$('msg').textContent='';render()};
 $('undo').onclick=async()=>{try{await put(gone);$('undo').hidden=true;$('msg').textContent='Note remise.';render()}catch(e){fail(e)}};
-$('invite').onclick=async()=>{
-  const l=location.origin+location.pathname+'#'+new URLSearchParams({cle:key,qui:'Marie'});
-  try{await navigator.clipboard.writeText(l);$('invite').textContent='Lien copié';setTimeout(()=>$('invite').textContent='Lien pour Marie',3000)}
-  catch{prompt('Copie ce lien et envoie-le à Marie :',l)}
-};
+const copy=(b,qui)=>{const t=b.textContent;b.onclick=async()=>{
+  const l=location.origin+location.pathname+'#'+new URLSearchParams({cle:key,qui});
+  try{await navigator.clipboard.writeText(l);b.textContent='Lien copié';setTimeout(()=>b.textContent=t,3000)}
+  catch{prompt('Copie ce lien :',l)}
+}};
+copy($('invite'),'Marie');copy($('mine'),who);
 $('keyform').onsubmit=e=>{
   e.preventDefault();
   const k=$('key').value.trim();
