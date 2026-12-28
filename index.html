@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
 <style>
 /* Même style que Lifestyle by M. : fond blanc, gris très clair, encre presque noire, formes rondes. Pas de bleu, aucun texte sous 15 px, toujours clair. */
-:root{color-scheme:light;--fond:#fff;--doux:#F5F5F7;--second:#E8E8ED;--encre:#1D1D1F;--texte2:#424245;--gris:#6E6E73;--trait:#D2D2D7;--vert:#14583A;--vert-f:#CBEBD9;--gout:20px}
+:root{color-scheme:light;--fond:#fff;--doux:#F5F5F7;--second:#E8E8ED;--encre:#1D1D1F;--texte2:#424245;--gris:#6E6E73;--trait:#D2D2D7;--vert:#14583A;--vert-f:#CBEBD9;--ocre:#B8741A;--gout:20px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -48,12 +48,13 @@ main{display:grid;gap:20px;padding-block:26px 40px}
 .glisse button{flex:none}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .head{margin-bottom:6px;color:var(--gris);font-size:15px;text-align:center}
-#days button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px;padding:8px 2px;border-radius:16px;overflow:hidden;line-height:1.2;letter-spacing:-.03em}
+#days button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px;padding:8px 2px;border-radius:16px;overflow:hidden;line-height:1.2;letter-spacing:-.03em}
 #days b{font-size:17px;font-weight:600}
 #days small{display:none;font-size:15px;font-weight:400;hyphens:auto;overflow-wrap:anywhere}
 #days .dim{background:none;color:var(--gris);box-shadow:inset 0 0 0 1px var(--second)}
 #days .repos{background:var(--encre);color:#fff}
 #days .vac{background:var(--vert-f);color:var(--vert)}
+#days .sco::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:var(--ocre)}
 #days .now b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 #days [aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
 .note{flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;font-size:0;font-style:normal}
@@ -220,9 +221,9 @@ function holidays(y){
 }
 
 const S={m:now().slice(0,7),d:now(),edit:null};
-let loaded=false,gone=null,repos=new Set(),vac=[],years=[],notes=[];
+let loaded=false,gone=null,repos=new Set(),vac=[],sco=[],years=[],notes=[];
 const last=n=>n.end||n.date;
-const info=d=>({repos:repos.has(d),vac:vac.find(v=>v.du<=d&&d<=v.au),fer:holidays(+d.slice(0,4))[d],notes:notes.filter(n=>n.date<=d&&d<=last(n))});
+const info=d=>({repos:repos.has(d),vac:vac.find(v=>v.du<=d&&d<=v.au),sco:sco.find(v=>v.du<=d&&d<=v.au),fer:holidays(+d.slice(0,4))[d],notes:notes.filter(n=>n.date<=d&&d<=last(n))});
 const keep=l=>{notes=l.filter(n=>isDay(n.date)&&typeof n.text==='string').sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1)};
 const say=(a,b='',c='')=>{$('t1').textContent=a;$('t2').textContent=b;$('sous').textContent=c};
 
@@ -243,10 +244,10 @@ function render(){
     const d=S.m+'-'+pad(i),x=info(d),kind=x.vac?'Vacances':x.repos?'Repos':'';
     if(x.vac)nv++;else if(x.repos)nr++;
     if(x.fer)fer.push(fmt(d,{weekday:'long',day:'numeric'})+' ('+x.fer+')');
-    const b=el('button',{type:'button',tabIndex:d===S.d?0:-1,className:(x.vac?'vac':x.repos?'repos':at(d).getDay()?'':'dim')+(d===t?' now':'')},el('b',{textContent:i}));
+    const b=el('button',{type:'button',tabIndex:d===S.d?0:-1,className:(x.vac?'vac':x.repos?'repos':at(d).getDay()?'':'dim')+(x.sco?' sco':'')+(d===t?' now':'')},el('b',{textContent:i}));
     b.dataset.d=d;
     b.setAttribute('aria-pressed',d===S.d);
-    b.setAttribute('aria-label',[long(d),d===t&&'aujourd’hui',kind,x.fer,x.notes.length&&many(x.notes.length,'note','notes')].filter(Boolean).join(', '));
+    b.setAttribute('aria-label',[long(d),d===t&&'aujourd’hui',kind,x.fer,x.sco?.nom,x.notes.length&&many(x.notes.length,'note','notes')].filter(Boolean).join(', '));
     if(kind)b.append(el('small',{textContent:kind}));
     if(x.fer)b.append(el('small',{textContent:x.fer}));
     x.notes.slice(0,2).forEach(n=>b.append(el('i',{className:'note',textContent:n.text})));
@@ -259,12 +260,13 @@ function render(){
   const sum=[];
   if(years.includes(String(y))){sum.push(sw('encre',many(nr,'jour de repos','jours de repos')));if(nv)sum.push(sw('vert-f',many(nv,'jour de vacances','jours de vacances')))}
   else sum.push('Les repos de '+y+' ne sont pas encore notés.');
+  for(const v of sco)if(v.du.slice(0,7)<=S.m&&S.m<=v.au.slice(0,7))sum.push(sw('ocre',v.nom+' : '+range(v.du,v.au)));
   if(fer.length)sum.push(el('span',{textContent:(fer.length>1?'Fériés : ':'Férié : ')+fer.join(', ')}));
   $('sum').replaceChildren(...sum);
 
   const x=info(S.d);
   $('day').textContent=cap(long(S.d));
-  $('what').textContent=[x.vac?'Vacances '+range(x.vac.du,x.vac.au):x.repos&&'Jour de repos',x.fer&&'Férié : '+x.fer].filter(Boolean).join('. ')||(x.notes.length?'':'Rien de noté ce jour-là.');
+  $('what').textContent=[x.vac?'Vacances '+range(x.vac.du,x.vac.au):x.repos&&'Jour de repos',x.fer&&'Férié : '+x.fer,x.sco?.nom].filter(Boolean).join('. ')||(x.notes.length?'':'Rien de noté ce jour-là.');
   $('list').replaceChildren(...x.notes.map(n=>el('li',{},el('p',{textContent:n.text}),
     el('small',{textContent:[n.qui,n.time,n.end&&range(n.date,n.end)].filter(Boolean).join(' · ')}),
     el('div',{},el('button',{type:'button',textContent:'Modifier',onclick:()=>edit(n)}),el('button',{type:'button',textContent:'Supprimer',onclick:()=>remove(n)})))));
@@ -315,7 +317,7 @@ const load=()=>turn(async()=>{
   try{
     const [p,n]=await Promise.all([read('planning.json'),read('notes.json')]);
     years=Object.keys(p.data);const all=Object.values(p.data);
-    repos=new Set(all.flatMap(v=>v.repos).filter(isDay));vac=all.flatMap(v=>v.vacances).filter(v=>isDay(v.du)&&isDay(v.au));
+    repos=new Set(all.flatMap(v=>v.repos).filter(isDay));vac=all.flatMap(v=>v.vacances).filter(v=>isDay(v.du)&&isDay(v.au));sco=all.flatMap(v=>v.scolaires||[]).filter(v=>isDay(v.du)&&isDay(v.au));
     keep(n.data);loaded=true;
     try{localStorage.setItem('planning-lien',link)}catch{}
     // favori et icône d'écran d'accueil retiennent l'adresse, pas la mémoire du navigateur
