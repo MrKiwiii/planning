@@ -348,7 +348,12 @@ $('keyform').onsubmit=e=>{
   location.hash=new URLSearchParams({cle:k,qui:'Morgan'});location.reload();
 };
 addEventListener('hashchange',()=>location.reload());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key)load()});
+// au retour après dix minutes, recharger la page prend aussi sa dernière version ; jamais pendant une saisie
+const born=Date.now();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!key)return;
+  if(Date.now()-born>6e5&&!$('text').value&&!S.edit)location.reload();else load();
+});
 if(key)load();else ask('Le planning est privé.','Il s’ouvre avec un lien.');
 }
 </script>
