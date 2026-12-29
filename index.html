@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
 <style>
 /* Même style que Lifestyle by M. : fond blanc, gris très clair, encre presque noire, formes rondes. Pas de bleu, aucun texte sous 15 px, toujours clair. */
-:root{color-scheme:light;--fond:#fff;--doux:#F5F5F7;--second:#E8E8ED;--encre:#1D1D1F;--texte2:#424245;--gris:#6E6E73;--trait:#D2D2D7;--vert:#14583A;--vert-f:#CBEBD9;--ocre:#B8741A;--gout:20px}
+:root{color-scheme:light;--fond:#fff;--doux:#F5F5F7;--second:#E8E8ED;--encre:#1D1D1F;--texte2:#424245;--gris:#6E6E73;--trait:#D2D2D7;--ferie:#BCBCC4;--vert:#14583A;--vert-f:#CBEBD9;--ocre:#B8741A;--gout:20px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -57,6 +57,9 @@ main{display:grid;gap:20px;padding-block:26px 40px}
 #days .dim{background:none;color:var(--gris);box-shadow:inset 0 0 0 1px var(--second)}
 #days .repos{background:var(--encre);color:#fff}
 #days .vac{background:var(--vert-f);color:var(--vert)}
+/* férié : case grise ; un repos ou des vacances gardent leur couleur, avec un cadre gris */
+#days .ferie{background:var(--ferie);color:var(--encre);box-shadow:none}
+#days .cadre::before{content:"";position:absolute;inset:0;border:4px solid var(--ferie);border-radius:inherit}
 #days .sco::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:var(--ocre)}
 #days .now b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 #days [aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
@@ -306,7 +309,7 @@ function render(){
     const d=S.m+'-'+pad(i),x=info(d),kind=x.vac?'Vacances':x.repos?'Repos':'';
     if(x.vac)nv++;else if(x.repos)nr++;
     if(x.fer)fer.push(fmt(d,{weekday:'long',day:'numeric'})+' ('+x.fer+')');
-    const b=el('button',{type:'button',tabIndex:d===S.d?0:-1,className:(x.vac?'vac':x.repos?'repos':at(d).getDay()?'':'dim')+(x.sco?' sco':'')+(d===t?' now':'')},el('b',{textContent:i}));
+    const b=el('button',{type:'button',tabIndex:d===S.d?0:-1,className:(x.vac?'vac':x.repos?'repos':x.fer?'ferie':at(d).getDay()?'':'dim')+(x.fer&&kind?' cadre':'')+(x.sco?' sco':'')+(d===t?' now':'')},el('b',{textContent:i}));
     b.dataset.d=d;
     b.setAttribute('aria-pressed',d===S.d);
     b.setAttribute('aria-label',[long(d),d===t&&'aujourd’hui',kind,x.fer,x.sco?.nom,x.notes.length&&many(x.notes.length,'note','notes')].filter(Boolean).join(', '));
@@ -323,7 +326,7 @@ function render(){
   if(years.includes(String(y))){sum.push(sw('encre',many(nr,'jour de repos','jours de repos')));if(nv)sum.push(sw('vert-f',many(nv,'jour de vacances','jours de vacances')))}
   else sum.push('Les repos de '+y+' ne sont pas encore notés.');
   for(const v of sco)if(v.du.slice(0,7)<=S.m&&S.m<=v.au.slice(0,7))sum.push(sw('ocre',v.nom+' : '+range(v.du,v.au)));
-  if(fer.length)sum.push(el('span',{textContent:(fer.length>1?'Fériés : ':'Férié : ')+fer.join(', ')}));
+  if(fer.length)sum.push(sw('ferie',(fer.length>1?'Fériés : ':'Férié : ')+fer.join(', ')));
   $('sum').replaceChildren(...sum);
 
   const x=info(S.d);
