@@ -95,6 +95,46 @@ summary{text-decoration:underline;text-underline-offset:4px;display:flex;align-i
 ol{margin:4px 0 18px;padding-left:22px}
 ol li+li{margin-top:8px}
 
+/* barre du bas et liste de courses */
+body{padding-bottom:calc(65px + env(safe-area-inset-bottom,0px))}
+.bas{position:fixed;inset:auto 0 0;z-index:19;display:flex;justify-content:center;gap:8px;padding:8px var(--gout) calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--second);background:var(--fond)}
+.bas button{flex:1;max-width:240px;min-height:48px;border-radius:24px}
+#courses{max-width:680px;padding-block:24px 30px}
+.tete{padding:4px 0 18px;text-align:center}
+.tete p{font-size:clamp(32px,8.6vw,44px);font-weight:700;line-height:1.05;letter-spacing:-.026em;text-wrap:balance}
+.tete span{display:block}
+.tete span+span{color:var(--gris)}
+#reseau:not(:empty){margin-top:12px;padding:12px 18px;border-radius:18px;background:var(--doux);color:var(--texte2);font-size:16px}
+#ajout{display:flex;gap:8px}
+#ajout input{flex:1;min-height:54px;padding:12px 20px;border-radius:27px;background:var(--doux)}
+#ajout button{flex:none;width:54px;min-height:54px;padding:0;border-radius:50%;font-size:28px;font-weight:400;line-height:1}
+#courses h3{margin:22px 2px 8px;color:var(--gris);font-size:15px;font-weight:600;letter-spacing:-.01em}
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix button::before{content:"+ ";color:var(--gris)}
+.file{flex-wrap:nowrap;margin-inline:calc(-1*var(--gout));padding:4px var(--gout);overflow-x:auto;scrollbar-width:none}
+.file button{flex:none}
+.bloc{border-radius:20px;background:var(--doux);overflow:hidden}
+.bloc li{display:flex}
+.bloc li+li{border-top:1px solid var(--second)}
+.bloc :focus-visible{outline-offset:-3px}
+.ligne{flex:1;display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 4px 8px 16px;border-radius:0;background:none;font-size:19px;text-align:left}
+.ligne span{overflow-wrap:anywhere}
+.ligne small{margin-left:auto;padding-left:8px;color:var(--gris);font-size:16px;font-weight:400;white-space:nowrap}
+.rond{flex:none;display:grid;place-items:center;width:28px;height:28px;border:2px solid #A1A1A6;border-radius:50%;background:var(--fond)}
+[aria-pressed=true] .rond{border-color:var(--vert);background:var(--vert)}
+[aria-pressed=true] .rond::after{content:"";width:6px;height:12px;margin-top:-3px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.plus{flex:none;width:52px;min-height:58px;padding:0;border-radius:0;background:none;color:var(--gris);font-size:22px;font-weight:700;line-height:1}
+.pris .ligne{min-height:50px;color:var(--gris);font-size:17px;font-weight:400}
+.pris .ligne span{text-decoration:line-through}
+.fini{width:100%;min-height:54px;margin-top:16px;border-radius:27px;font-size:17px}
+.vide{margin-top:22px;padding:20px;border-radius:20px;background:var(--doux);color:var(--texte2)}
+.annonce{position:sticky;bottom:calc(77px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px auto 0;max-width:460px;padding:6px 6px 6px 20px;border-radius:28px;background:var(--encre);color:#fff;font-size:16px;font-weight:500;line-height:1.25}
+.annonce button{flex:none;background:#3A3A3E;font-weight:600}
+dialog{width:min(100% - 24px,440px);margin:auto;padding:22px 20px;border:0;border-radius:26px;background:var(--fond);color:var(--encre)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog input,dialog select{width:100%;min-height:50px;padding:11px 16px;border:0;border-radius:16px;background:var(--doux);color:var(--encre);font:inherit;font-size:17px}
+#sup{color:#A3211B}
+
 @media(min-width:760px){
 .grid{gap:6px}
 #days button{align-items:stretch;min-height:98px;padding:9px 10px;text-align:left}
@@ -106,6 +146,7 @@ ol li+li{margin-top:8px}
 main{grid-template-columns:minmax(0,1fr) 350px;gap:24px;padding-block:36px 60px}
 .mois,#soon,#autre{grid-column:1/-1}
 .panneau{align-self:start}
+.file{flex-wrap:wrap;overflow:visible}
 .une{padding-block:52px 46px}
 .glisse{justify-content:space-between}
 }
@@ -114,10 +155,10 @@ main{grid-template-columns:minmax(0,1fr) 350px;gap:24px;padding-block:36px 60px}
 </head>
 <body>
 <header class="haut"><div class="large">
-<h1>Planning de Morgan</h1>
+<h1 id="page">Planning de Morgan</h1>
 <button type="button" id="invite" aria-live="polite" hidden>Lien pour Marie</button>
 </div></header>
-<section class="une" role="status">
+<section class="une" id="une" role="status">
 <p class="titre"><span id="t1">Un instant.</span><span id="t2">Le planning arrive.</span></p>
 <p id="sous"></p>
 </section>
@@ -167,6 +208,21 @@ main{grid-template-columns:minmax(0,1fr) 350px;gap:24px;padding-block:36px 60px}
 <section id="soon"><h2>Notes à venir</h2><ul id="up"></ul></section>
 <section id="autre" class="carte"><p>Pour ouvrir le planning sur un autre appareil, envoie-toi ton lien. Ne le donne à personne d’autre.</p><button type="button" id="mine" aria-live="polite">Copier mon lien</button></section>
 </main>
+<section class="large" id="courses" aria-label="Liste de courses" hidden>
+<div class="tete" role="status"><p><span id="c1"></span><span id="c2"></span></p></div>
+<form id="ajout"><input id="quoi" aria-label="Ajouter à la liste" placeholder="Lait, 6 œufs, café…" maxlength="300" autocomplete="off" enterkeyhint="done"><button class="plein" aria-label="Ajouter">+</button></form>
+<p id="reseau" role="status"></p>
+<div id="idees"></div>
+<div id="achats"></div>
+<div class="annonce" id="annonce" role="status" hidden><span></span><button type="button">Annuler</button></div>
+<dialog id="boite" aria-labelledby="modif"><form id="article"><h2 id="modif">Modifier</h2>
+<label>Article<input name="nom" maxlength="60" required></label>
+<label>Quantité, si besoin<input name="q" maxlength="20" placeholder="2, 500 g, 1 pack…"></label>
+<label>Rayon<select name="r"></select></label>
+<button class="plein">Enregistrer</button>
+<div class="two"><button type="button" id="sup">Supprimer</button><button type="button" id="non">Fermer</button></div></form></dialog>
+</section>
+<nav class="bas" id="onglets" aria-label="Pages" hidden><button type="button" data-o="planning">Planning</button><button type="button" data-o="courses">Courses</button></nav>
 <script>
 {
 const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
@@ -189,7 +245,7 @@ const saved=()=>{try{return localStorage.getItem('planning-lien')||''}catch{retu
 const link=new URLSearchParams(location.hash.slice(1)||saved()),key=link.get('cle')||'',who=link.get('qui')==='Morgan'?'Morgan':'Marie';
 
 async function call(file,opt){
-  const r=await fetch(API+file,{cache:'no-store',headers:{Authorization:'Bearer '+key,Accept:'application/vnd.github+json'},...opt});
+  const r=await fetch(API+file,{cache:'no-store',signal:AbortSignal.timeout?.(15e3),headers:{Authorization:'Bearer '+key,Accept:'application/vnd.github+json'},...opt});
   if(!r.ok)throw Object.assign(new Error('GitHub '+r.status),{status:r.status});
   return r.json();
 }
@@ -203,13 +259,14 @@ const b64=s=>{let o='';for(const c of new TextEncoder().encode(s))o+=String.from
 // une lecture ou une écriture à la fois ; chaque écriture repart de la liste à jour pour ne jamais effacer la note de l'autre
 let queue=Promise.resolve();
 const turn=f=>{const p=queue.then(f);queue=p.catch(()=>{});return p};
-const change=op=>turn(async()=>{
+async function write(file,message,op){
   for(let i=1;;i++){
-    const {sha,data}=await read('notes.json'),next=op(data);
-    try{await call('notes.json',{method:'PUT',body:JSON.stringify({message:'Notes du planning',content:b64(JSON.stringify(next,null,1)),sha})});keep(next);return}
+    const {sha,data}=await read(file),next=op(data);
+    try{await call(file,{method:'PUT',body:JSON.stringify({message,content:b64(JSON.stringify(next,null,1)),sha})});return next}
     catch(e){if(e.status!==409||i===5)throw e;await new Promise(r=>setTimeout(r,250*i))}
   }
-});
+}
+const change=op=>turn(async()=>keep(await write('notes.json','Notes du planning',op)));
 const put=n=>change(l=>[...l.filter(x=>x.id!==n.id),n]);
 
 const cache={};
@@ -313,7 +370,174 @@ async function save(ev){
   $('save').disabled=false;
 }
 
-const ask=(a,b)=>{say(a,b);$('main').hidden=$('invite').hidden=true;$('setup').hidden=false};
+/* Courses, la logique sans affichage. Rayons dans l'ordre d'un supermarché, surgelés à la fin pour qu'ils restent froids. */
+const RAYONS=[['leg','Fruits et légumes'],['pain','Boulangerie'],['viande','Viandes et poissons'],['frais','Crèmerie et frais'],['sale','Épicerie salée'],['sucre','Épicerie sucrée'],['boire','Boissons'],['hyg','Hygiène et santé'],['maison','Entretien et maison'],['animal','Animaux'],['froid','Surgelés'],['autre','Autres']];
+const DICO={
+leg:'Pommes|Poires|Bananes|Oranges|Clémentines|Mandarines|Pamplemousse|Citrons|Citrons verts|Raisin|Fraises|Framboises|Myrtilles|Cerises|Pêches|Abricots|Nectarines|Prunes|Figues|Melon|Pastèque|Ananas|Mangue|Kiwis|Avocats|Tomates|Tomates cerises|Salade|Laitue|Roquette|Mâche|Épinards|Concombre|Courgettes|Aubergines|Poivrons|Carottes|Pommes de terre|Patates|Patates douces|Oignons|Échalotes|Ail|Champignons|Brocolis|Chou-fleur|Chou|Poireaux|Céleri|Navets|Radis|Betteraves|Haricots verts|Petits pois|Endives|Fenouil|Courge|Potiron|Butternut|Artichauts|Asperges|Gingembre|Persil|Basilic|Coriandre|Menthe|Ciboulette|Herbes|Fruits|Légumes',
+pain:'Pain|Baguettes|Pain de mie|Croissants|Pains au chocolat|Viennoiseries|Brioche|Pains burger|Pains hot-dog|Wraps|Tortillas|Pita|Fougasse',
+viande:'Viande|Viande hachée|Steaks|Steaks hachés|Bœuf|Veau|Porc|Agneau|Côtelettes|Rôti|Poulet|Dinde|Canard|Lardons|Bacon|Jambon|Saucisses|Merguez|Chipolatas|Saucisson|Chorizo|Pâté|Rillettes|Charcuterie|Poisson|Saumon|Cabillaud|Truite|Crevettes|Moules|Huîtres|Surimi|Brandade',
+frais:'Lait|Lait d’avoine|Lait d’amande|Lait de soja|Beurre|Margarine|Œufs|Fromage|Fromage râpé|Fromage blanc|Gruyère râpé|Yaourts|Crème|Crème fraîche|Mozzarella|Parmesan|Comté|Camembert|Emmental|Gruyère|Feta|Chèvre|Raclette|Reblochon|Mascarpone|Ricotta|Petits-suisses|Skyr|Desserts|Crème dessert|Mousse au chocolat|Pâte feuilletée|Pâte brisée|Pâte à pizza|Pâtes fraîches|Gnocchis|Ravioles|Houmous|Tofu|Tarama|Quiche',
+sale:'Pâtes|Spaghettis|Coquillettes|Lasagnes|Riz|Semoule|Couscous|Quinoa|Boulgour|Lentilles|Pois chiches|Haricots rouges|Haricots blancs|Maïs|Thon|Sardines|Maquereaux|Conserves|Sauce|Sauce tomate|Sauce soja|Coulis|Concentré de tomate|Pesto|Ketchup|Mayonnaise|Moutarde|Vinaigre|Vinaigrette|Huile|Huile d’olive|Sel|Poivre|Épices|Curry|Cumin|Paprika|Herbes de Provence|Bouillon|Soupe|Purée|Chapelure|Olives|Cornichons|Câpres|Chips|Cacahuètes|Noix de cajou|Apéritif|Bretzels|Crackers|Nouilles|Lait de coco|Croûtons|Taboulé|Tapenade',
+sucre:'Sucre|Sucre vanillé|Farine|Levure|Maïzena|Chocolat|Chocolat en poudre|Pâte à tartiner|Nutella|Confiture|Miel|Céréales|Muesli|Flocons d’avoine|Biscottes|Biscuits|Gâteaux|Madeleines|Goûter|Compote|Bonbons|Café|Capsules de café|Dosettes|Capsules|Thé|Tisane|Sirop d’érable|Beurre de cacahuète|Amandes|Noix|Noisettes|Fruits secs|Barres de céréales|Crème de marrons',
+boire:'Eau|Eau gazeuse|Perrier|Jus|Jus d’orange|Jus de pomme|Coca|Soda|Limonade|Orangina|Sirop|Thé glacé|Bière|Vin|Vin rouge|Vin blanc|Rosé|Champagne|Cidre|Pastis|Rhum|Whisky',
+hyg:'Papier toilette|PQ|Mouchoirs|Dentifrice|Brosse à dents|Brosses à dents|Shampoing|Shampooing|Après-shampoing|Gel douche|Savon|Déodorant|Rasoirs|Mousse à raser|Coton|Cotons-tiges|Crème hydratante|Crème solaire|Serviettes hygiéniques|Protège-slips|Tampons|Couches|Lingettes bébé|Préservatifs|Pansements|Doliprane|Médicaments|Démaquillant|Maquillage|Lotion',
+maison:'Lessive|Adoucissant|Liquide vaisselle|Pastilles lave-vaisselle|Tablettes lave-vaisselle|Sel lave-vaisselle|Éponges|Essuie-tout|Sopalin|Sacs poubelle|Sacs-poubelle|Javel|Eau de Javel|Nettoyant|Produit vitres|Produit ménager|Produit WC|Vinaigre blanc|Papier aluminium|Papier alu|Papier cuisson|Film alimentaire|Sacs congélation|Piles|Ampoules|Bougies|Allumettes|Serviettes en papier|Désodorisant|Balai|Anti-moustique|Lingettes|Gants ménage',
+animal:'Croquettes|Pâtée|Litière|Chat|Chien|Friandises chien|Friandises chat',
+froid:'Surgelés|Glace|Glaces|Sorbet|Glaçons|Frites|Pizza|Poisson pané|Nuggets|Cordons bleus'};
+const DEPART=['Lait','Œufs','Pain','Beurre','Café','Pâtes','Fruits','Papier toilette'];
+
+// « Œufs », « oeuf » et « oeufs » donnent la même clé ; « pâté » ne doit pas devenir « pâtes »
+const cle=s=>s.normalize('NFC').toLowerCase().replace(/(p[âa]t)é/g,'$1ei').replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').map(m=>m.length>3?m.replace(/[sx]$/,''):m).join(' ');
+const MOTS=Object.entries(DICO).flatMap(([r,l])=>l.split('|').map(nom=>({nom,c:cle(nom),r})));
+// en français le mot qui compte vient d'abord : « jus d'orange » est une boisson, pas un fruit
+function trouve(nom){
+  const n=' '+cle(nom)+' ';let b,p;
+  for(const m of MOTS){const i=n.indexOf(' '+m.c+' ');if(i>=0&&(!b||i<p||i===p&&m.c.length>b.c.length)){b=m;p=i}}
+  return / (sur|con)gele/.test(n)?'froid':b?.r||'autre';
+}
+const UNITE='kg|g|l|cl|ml|litres?|x|×|paquets?|boîtes?|boites?|bouteilles?|packs?|sachets?|tranches?|barquettes?|pots?|briques?|bocal|bocaux|rouleaux?|tablettes?|douzaines?';
+const AVANT=new RegExp('^(\\d+(?:\\.\\d+)?)\\s*('+UNITE+')?\\s+(?:de\\s+|d[\'’]\\s*)?(.+)$','i'),APRES=new RegExp('^(.+?)\\s+(?:[x×]\\s*(\\d+)|(\\d+(?:\\.\\d+)?\\s*(?:kg|g|l|cl|ml)))$','i');
+// « lait, 6 œufs, 500 g de farine » → trois articles, la quantité à part pour que « 2 laits » reste du lait
+function lire(texte){
+  return texte.replace(/(\d),(\d)/g,'$1.$2').split(/[,;\n]/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean).map(s=>{
+    let q='',nom=s,m;
+    if(m=s.match(AVANT)){q=m[1]+(m[2]&&!/^[x×]$/i.test(m[2])?' '+m[2]:'');nom=m[3]}
+    else if(m=s.match(APRES)){q=m[2]||m[3];nom=m[1]}
+    return {nom:nom[0].toUpperCase()+nom.slice(1),q:q.replace('.',',')};
+  }).filter(x=>cle(x.nom));
+}
+const nouvelId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* Chaque geste est une petite opération rejouable : sur le téléphone tout de suite, puis sur la liste commune dès qu'il y a du réseau. */
+function jouer(etat,ops){
+  let liste=etat.liste.slice();const hab={...etat.hab};
+  for(const o of ops){
+    if(o.k==='add'){
+      const i=liste.findIndex(x=>x.id===o.it.id||cle(x.nom)===cle(o.it.nom));
+      if(i<0)liste.push(o.it);else if(liste[i].id!==o.it.id)liste[i]={...liste[i],fait:false,q:o.it.q||liste[i].q};
+    }else if(o.k==='maj'){
+      // l'autre avait déjà ajouté le même article : le geste vaut pour le sien
+      let i=liste.findIndex(x=>x.id===o.id);if(i<0)i=liste.findIndex(x=>cle(x.nom)===o.c);
+      if(i<0)continue;
+      const x=liste[i]={...liste[i],...o.p};
+      if(o.p.r)hab[cle(x.nom)]={n:0,...hab[cle(x.nom)],nom:x.nom,r:x.r};
+    }else if(o.k==='del')liste=liste.filter(x=>x.id!==o.id);
+    else if(o.k==='fin'){
+      const pris=liste.filter(x=>o.its.some(y=>y.id===x.id||x.fait&&y.c===cle(x.nom)));
+      for(const x of pris){const h=hab[cle(x.nom)];hab[cle(x.nom)]={...h,nom:x.nom,r:x.r,n:(h?.n||0)+1,a:h?.a||o.j,z:o.j}}
+      liste=liste.filter(x=>!pris.includes(x));
+    }else if(o.k==='defin'){
+      liste=[...liste,...o.its.filter(x=>!liste.some(y=>y.id===x.id))];
+      for(const [c,h] of Object.entries(o.hab))if(h)hab[c]=h;else delete hab[c];
+    }
+  }
+  return {liste,hab};
+}
+const jours=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+// ce qui revient souvent, en commençant par ce qui devrait manquer d'après votre rythme d'achat
+function habituels(etat,j){
+  const pris=new Set(etat.liste.map(x=>cle(x.nom))),score=h=>h.n>2?jours(h.z,j)/(jours(h.a,h.z)/(h.n-1)||7):h.n*.2;
+  const l=Object.values(etat.hab).filter(h=>h.n&&!pris.has(cle(h.nom))).sort((a,b)=>score(b)-score(a)).map(h=>h.nom);
+  return l.length>5?l:[...l,...DEPART.filter(d=>!pris.has(cle(d))&&!l.some(x=>cle(x)===cle(d)))];
+}
+function propose(etat,texte){
+  const c=cle(texte.split(/[,;]/).pop().replace(/^\s*\d+\s*/,''));if(!c)return [];
+  const vus=new Set(etat.liste.filter(x=>!x.fait).map(x=>cle(x.nom))),noms=[...Object.values(etat.hab).sort((a,b)=>b.n-a.n),...MOTS].filter(m=>(' '+cle(m.nom)).includes(' '+c));
+  return noms.filter(m=>{const k=cle(m.nom);return !vus.has(k)&&vus.add(k)}).sort((a,b)=>cle(b.nom).startsWith(c)-cle(a.nom).startsWith(c)).map(m=>m.nom).slice(0,6);
+}
+const rayonDe=(etat,nom)=>etat.hab[cle(nom)]?.r||trouve(nom);
+
+/* Courses : la liste commune (base) et les gestes pas encore partagés (attente), gardés sur l'appareil pour survivre à une coupure ou à une fermeture. */
+let base=null,attente=[],prevu=false,panne=false,C,article,minuteur,annuler=[],veille=null,dodo;
+try{({base,attente}=JSON.parse(localStorage.getItem('planning-courses')))}catch{}
+const courant=()=>jouer(base||{liste:[],hab:{}},attente);
+const copie=()=>{try{localStorage.setItem('planning-courses',JSON.stringify({base,attente}))}catch{}};
+function faire(...ops){attente.push(...ops);copie();dessiner();partager()}
+// envoie les gestes en attente, ou relit la liste s'il n'y en a pas ; ceux faits pendant l'envoi partent au tour suivant
+function partager(){
+  if(prevu||barre)return;
+  prevu=true;
+  turn(async()=>{
+    prevu=false;
+    const n=attente.length;
+    try{
+      const suite=n?await write('courses.json','Liste de courses',d=>jouer(d,attente.slice(0,n))):(await read('courses.json')).data;
+      const avant=base&&JSON.stringify(courant());
+      base=suite;attente.splice(0,n);copie();panne=false;$('reseau').textContent='';
+      if(JSON.stringify(courant())!==avant)dessiner();
+    }catch(e){
+      panne=true;
+      $('reseau').textContent=e.status===401||e.status===404?'Ce lien n’ouvre pas la liste de courses.'
+        :e.status===403&&attente.length?'Pas partagé : ce lien permet de lire la liste, mais pas de la changer.'
+        :attente.length?'Pas encore partagé. C’est gardé sur cet appareil et ça partira dès que le réseau revient.'
+        :base?'Pas de réseau. Voici la dernière liste reçue.':'';
+      if(!base)dessiner();
+    }
+  });
+}
+
+function dire(texte,...retour){
+  const a=$('annonce');clearTimeout(minuteur);annuler=retour;
+  a.firstChild.textContent=texte;a.lastChild.hidden=!retour.length;a.hidden=false;minuteur=setTimeout(()=>a.hidden=true,6000);
+}
+// l'écran reste allumé pendant les courses, là où le téléphone le permet, et au plus dix minutes sans rien cocher
+async function eveil(oui){
+  clearTimeout(dodo);if(oui)dodo=setTimeout(eveil,6e5);
+  try{if(!oui){await veille?.release();veille=null}else if(!veille&&navigator.wakeLock){veille=await navigator.wakeLock.request('screen');veille.onrelease=()=>veille=null}}catch{}
+}
+function ajouter(texte){
+  const faits=[],deja=[],retour=[];
+  for(const {nom,q} of lire(texte)){
+    const x=C.liste.find(x=>cle(x.nom)===cle(nom));
+    if(x&&!x.fait&&(!q||q===x.q)){deja.push(x.nom);continue}
+    const it={id:nouvelId(),nom,q,r:rayonDe(C,nom),fait:false};
+    retour.push(x?maj(x,{fait:x.fait,q:x.q}):{k:'del',id:it.id});
+    faire({k:'add',it});faits.push(it);
+  }
+  if(faits.length)dire(faits.length>1?faits.length+' articles ajoutés':(faits[0].q?faits[0].q+' · ':'')+faits[0].nom+' : '+RAYONS.find(r=>r[0]===faits[0].r)[1],...retour);
+  else if(deja.length)dire(deja.join(', ')+' : déjà sur la liste');
+}
+const maj=(x,p)=>({k:'maj',id:x.id,c:cle(x.nom),p});
+function cocher(x){faire(maj(x,{fait:!x.fait}));dire(x.nom+(x.fait?' : remis sur la liste':' : dans le caddie'),maj(x,{fait:x.fait}));if(!x.fait)eveil(true)}
+function finir(){
+  const its=C.liste.filter(x=>x.fait),hab=Object.fromEntries(its.map(x=>[cle(x.nom),C.hab[cle(x.nom)]||null]));
+  faire({k:'fin',its:its.map(x=>({id:x.id,c:cle(x.nom)})),j:now()});eveil(false);
+  dire(many(its.length,'article acheté','articles achetés')+(C.liste.length?', le reste est gardé':''),{k:'defin',its,hab});
+}
+function modifier(x){const f=$('article');article=x;f.nom.value=x.nom;f.q.value=x.q;f.r.value=x.r;$('boite').showModal()}
+function choisir(n){
+  const p=$('quoi').value.split(/[,;]/),d=(p.pop().match(/^\s*(\d+)\s/)||[])[1],ecrit=$('quoi').value;
+  $('quoi').value='';ajouter([...p,(d?d+' ':'')+n].join(','));dessiner();if(ecrit)$('quoi').focus();
+}
+function dessiner(){
+  C=courant();
+  const reste=C.liste.filter(x=>!x.fait),pris=C.liste.filter(x=>x.fait),t=$('quoi').value.trim(),su=base||C.liste.length,foc=[...document.querySelectorAll('#achats .ligne')].indexOf(document.activeElement);
+  $('c1').textContent=!su?panne?'Pas de réponse.':'Un instant.':reste.length?many(reste.length,'article à acheter.','articles à acheter.'):pris.length?'Tout est pris.':'Rien à acheter.';
+  $('c2').textContent=!su?panne?'Vérifie ta connexion.':'La liste arrive.':pris.length?pris.length+' dans le caddie.':'';
+  const titre=t=>el('h3',{textContent:t});
+  const lignes=(l,c='')=>el('ul',{className:'bloc'+c},...l.map(x=>{
+    const b=el('button',{type:'button',className:'ligne',onclick:()=>cocher(x)},el('i',{className:'rond'}),el('span',{textContent:x.nom}),...x.q?[el('small',{textContent:x.q})]:[]);
+    const m=el('button',{type:'button',className:'plus',textContent:'⋯',onclick:()=>modifier(x)});
+    b.setAttribute('aria-pressed',x.fait);m.setAttribute('aria-label','Modifier '+x.nom);
+    return el('li',{},b,m)}));
+  const idees=t?propose(C,t):base?habituels(C,now()).slice(0,8):[];
+  $('idees').replaceChildren(...idees.length?[titre(t?'Tu veux dire…':'Vos habituels'),el('div',{className:'choix'+(t?'':' file')},...idees.map(n=>el('button',{type:'button',textContent:n,onclick:()=>choisir(n)})))]:[]);
+  $('achats').replaceChildren(
+    ...RAYONS.flatMap(([r,nom])=>{const l=reste.filter(x=>(RAYONS.some(y=>y[0]===x.r)?x.r:'autre')===r);return l.length?[titre(nom),lignes(l)]:[]}),
+    ...pris.length?[titre('Dans le caddie'),lignes(pris,' pris'),el('button',{type:'button',className:'plein fini',textContent:'Courses terminées',onclick:finir})]:[],
+    ...su&&!C.liste.length?[el('p',{className:'vide',textContent:'Rien à acheter pour l’instant. Écris un article au-dessus, ou touche un habituel.'})]:[]);
+  if(foc>=0){const l=document.querySelectorAll('#achats .ligne');l[Math.min(foc,l.length-1)]?.focus({preventScroll:true})}
+}
+
+// un seul endroit décide de ce qui se voit
+let onglet='planning',barre=!key;
+try{if(localStorage.getItem('planning-onglet')==='courses')onglet='courses'}catch{}
+function show(){
+  const c=!barre&&onglet==='courses';
+  $('setup').hidden=!barre;$('onglets').hidden=barre;$('courses').hidden=!c;$('une').hidden=c;$('main').hidden=barre||c||!loaded;$('invite').hidden=barre||c||!loaded||who!=='Morgan';
+  $('page').textContent=c?'Courses de la maison':'Planning de Morgan';
+  for(const b of $('onglets').children)b.dataset.o===onglet?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+}
+const ask=(a,b)=>{say(a,b);barre=true;show()};
 const load=()=>turn(async()=>{
   try{
     const [p,n]=await Promise.all([read('planning.json'),read('notes.json')]);
@@ -323,7 +547,7 @@ const load=()=>turn(async()=>{
     try{localStorage.setItem('planning-lien',link)}catch{}
     // favori et icône d'écran d'accueil retiennent l'adresse, pas la mémoire du navigateur
     if(!location.hash)history.replaceState(null,'','#'+link);
-    $('main').hidden=false;$('setup').hidden=true;$('invite').hidden=who!=='Morgan';render();
+    barre=false;show();render();return true;
   }catch(e){
     if(e.status===401||e.status===404){ask('Lien à refaire.',who==='Morgan'?'La clé ne marche plus.':'Demandes-en un à Morgan.');$('moi').open=who==='Morgan'}
     else if(!loaded)say('Pas de réponse.','Réessaie dans un instant.','Vérifie ta connexion, puis rouvre la page.');
@@ -351,11 +575,33 @@ $('keyform').onsubmit=e=>{
 addEventListener('hashchange',()=>location.reload());
 // au retour après dix minutes, recharger la page prend aussi sa dernière version ; jamais pendant une saisie
 const born=Date.now();
-document.addEventListener('visibilitychange',()=>{
+document.addEventListener('visibilitychange',async()=>{
   if(document.hidden||!key)return;
-  if(Date.now()-born>6e5&&!$('text').value&&!S.edit)location.reload();else load();
+  partager();
+  if(await load()&&Date.now()-born>6e5&&!$('text').value&&!S.edit&&!attente.length&&!$('quoi').value&&!$('boite').open&&!C.liste.some(x=>x.fait))location.reload();
 });
-if(key)load();else ask('Le planning est privé.','Il s’ouvre avec un lien.');
+
+$('article').r.append(...RAYONS.map(([value,textContent])=>el('option',{value,textContent})));
+$('ajout').onsubmit=e=>{e.preventDefault();const t=$('quoi').value;$('quoi').value='';ajouter(t);dessiner();$('quoi').focus()};
+$('quoi').oninput=dessiner;
+$('annonce').lastChild.onclick=()=>{$('annonce').hidden=true;faire(...annuler)};
+$('article').onsubmit=e=>{
+  e.preventDefault();
+  const f=e.target,nom=f.nom.value.trim(),q=f.q.value.trim(),p={};if(!cle(nom))return;
+  if(nom!==article.nom)p.nom=nom;
+  if(q!==article.q)p.q=q;
+  const r=f.r.value===article.r&&p.nom?rayonDe(C,nom):f.r.value;if(r!==article.r)p.r=r;
+  if(Object.keys(p).length){faire(maj(article,p));dire(nom+' : modifié',maj(article,Object.fromEntries(Object.keys(p).map(k=>[k,article[k]]))))}
+  $('boite').close();
+};
+$('non').onclick=()=>$('boite').close();
+$('sup').onclick=()=>{$('boite').close();faire({k:'del',id:article.id});dire(article.nom+' : supprimé',{k:'add',it:article})};
+$('onglets').onclick=e=>{const o=e.target.dataset.o;if(!o)return;onglet=o;try{localStorage.setItem('planning-onglet',o)}catch{}show();scrollTo(0,0);if(o==='courses')partager();else eveil(false)};
+addEventListener('online',partager);
+// voir ce que l'autre ajoute pendant les courses, et réessayer ce qui n'est pas parti
+setInterval(()=>{if(!document.hidden&&(onglet==='courses'||attente.length))partager()},2e4);
+dessiner();show();
+if(key){load();partager()}else ask('Le planning est privé.','Il s’ouvre avec un lien.');
 }
 </script>
 </body>
