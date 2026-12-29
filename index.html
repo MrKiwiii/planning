@@ -6,8 +6,10 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <!-- la clé du lien ne peut partir que vers GitHub -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; worker-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#ffffff">
+<!-- pas de manifeste : son adresse de départ perdrait la clé du lien, ou la confierait à Google sur Android -->
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planning">
 <title>Planning de Morgan</title>
 <link rel="apple-touch-icon" href="icone-180.png">
@@ -87,8 +89,8 @@ form .plein,form .plein~button{min-height:54px;border-radius:27px;font-size:17px
 #up button{width:100%;height:100%;padding:16px 20px;border-radius:20px;font-size:17px;text-align:left;overflow-wrap:anywhere}
 #up small{display:block;color:var(--gris);font-size:15px;font-weight:400}
 
-#autre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
-#autre p{flex:1 1 260px}
+#autre,#notif{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+#autre p,#notif p{flex:1 1 260px}
 
 #setup{max-width:640px;margin:26px auto}
 summary{text-decoration:underline;text-underline-offset:4px;display:flex;align-items:center;min-height:48px;margin-top:8px;font-weight:600;cursor:pointer}
@@ -144,7 +146,7 @@ dialog input,dialog select{width:100%;min-height:50px;padding:11px 16px;border:0
 @media(min-width:1000px){
 :root{--gout:40px}
 main{grid-template-columns:minmax(0,1fr) 350px;gap:24px;padding-block:36px 60px}
-.mois,#soon,#autre{grid-column:1/-1}
+.mois,#soon,#autre,#notif{grid-column:1/-1}
 .panneau{align-self:start}
 .file{flex-wrap:wrap;overflow:visible}
 .une{padding-block:52px 46px}
@@ -206,6 +208,7 @@ main{grid-template-columns:minmax(0,1fr) 350px;gap:24px;padding-block:36px 60px}
 <button type="button" id="undo" hidden>Remettre la note</button>
 </section>
 <section id="soon"><h2>Notes à venir</h2><ul id="up"></ul></section>
+<section id="notif" class="carte" hidden><p id="notiftxt" role="status"></p><button type="button" id="cloche"></button></section>
 <section id="autre" class="carte"><p>Pour ouvrir le planning sur un autre appareil, envoie-toi ton lien. Ne le donne à personne d’autre.</p><button type="button" id="mine" aria-live="polite">Copier mon lien</button></section>
 </main>
 <section class="large" id="courses" aria-label="Liste de courses" hidden>
@@ -266,7 +269,8 @@ async function write(file,message,op){
     catch(e){if(e.status!==409||i===5)throw e;await new Promise(r=>setTimeout(r,250*i))}
   }
 }
-const change=op=>turn(async()=>keep(await write('notes.json','Notes du planning',op)));
+// « par Marie » à la fin du message déclenche la notification de l'autre, voir avertir.mjs dans planning-donnees
+const change=op=>turn(async()=>keep(await write('notes.json','Planning, note par '+who,op)));
 const put=n=>change(l=>[...l.filter(x=>x.id!==n.id),n]);
 
 const cache={};
@@ -346,8 +350,8 @@ function pick(d){if(S.edit){S.edit=null;fill()}S.d=d;S.m=d.slice(0,7);render()}
 function go(m){pick(now().startsWith(m)?now():m+'-01')}
 const step=n=>{const [y,m]=S.m.split('-').map(Number);go(iso(new Date(y,m-1+n,1)).slice(0,7))};
 function edit(n){pick(n.date);S.edit=n.id;fill(n);render();$('text').focus()}
-function fail(e){
-  $('msg').textContent=e.status===401||e.status===404?'Pas enregistré : ce lien ne marche plus. '+(who==='Morgan'?'Il faut refaire une clé.':'Demandes-en un nouveau à Morgan.')
+function fail(e,ou=$('msg')){
+  ou.textContent=e.status===401||e.status===404?'Pas enregistré : ce lien ne marche plus. '+(who==='Morgan'?'Il faut refaire une clé.':'Demandes-en un nouveau à Morgan.')
     :e.status===403?'Pas enregistré : ce lien permet de lire, mais pas d’écrire.'
     :'Pas enregistré. Vérifie ta connexion et réessaie.';
 }
@@ -460,7 +464,7 @@ function partager(){
     prevu=false;
     const n=attente.length;
     try{
-      const suite=n?await write('courses.json','Liste de courses',d=>jouer(d,attente.slice(0,n))):(await read('courses.json')).data;
+      const suite=n?await write('courses.json',attente.slice(0,n).some(o=>o.k==='add')?'Courses, ajout par '+who:'Liste de courses',d=>jouer(d,attente.slice(0,n))):(await read('courses.json')).data;
       const avant=base&&JSON.stringify(courant());
       base=suite;attente.splice(0,n);copie();panne=false;$('reseau').textContent='';
       if(JSON.stringify(courant())!==avant)dessiner();
@@ -530,6 +534,9 @@ function dessiner(){
 
 // un seul endroit décide de ce qui se voit
 let onglet='planning',barre=!key;
+// ouverte depuis une notification : ?planning ou ?courses
+const voulu=location.search.slice(1);
+try{if(voulu==='planning'||voulu==='courses'){localStorage.setItem('planning-onglet',voulu);history.replaceState(null,'',location.pathname+location.hash)}}catch{}
 try{if(localStorage.getItem('planning-onglet')==='courses')onglet='courses'}catch{}
 function show(){
   const c=!barre&&onglet==='courses';
@@ -596,11 +603,49 @@ $('article').onsubmit=e=>{
 };
 $('non').onclick=()=>$('boite').close();
 $('sup').onclick=()=>{$('boite').close();faire({k:'del',id:article.id});dire(article.nom+' : supprimé',{k:'add',it:article})};
-$('onglets').onclick=e=>{const o=e.target.dataset.o;if(!o)return;onglet=o;try{localStorage.setItem('planning-onglet',o)}catch{}show();scrollTo(0,0);if(o==='courses')partager();else eveil(false)};
+const aller=o=>{onglet=o;try{localStorage.setItem('planning-onglet',o)}catch{}show();scrollTo(0,0);if(o==='courses')partager();else eveil(false)};
+$('onglets').onclick=e=>{const o=e.target.dataset.o;if(o)aller(o)};
 addEventListener('online',partager);
 // voir ce que l'autre ajoute pendant les courses, et réessayer ce qui n'est pas parti
 setInterval(()=>{if(!document.hidden&&(onglet==='courses'||attente.length))partager()},2e4);
-dessiner();show();
+
+/* Notifications : chaque appareil s'abonne ici, avec un geste de la personne ; l'envoi part de planning-donnees. */
+const VAPID='BNtVm3h2LfofXDE5QMa2XIiKLTHvfcBSZYUOgk_N3h3c38xCelScJAjrODEWNuy43M40dwB1tkStFwxcmds-niw';
+const pret='PushManager' in window&&'Notification' in window&&navigator.serviceWorker?navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready):null;
+pret?.catch(()=>{});
+let abonne=null;
+try{abonne=JSON.parse(localStorage.getItem('planning-notif'))}catch{}
+const retenir=a=>{abonne=a;try{localStorage.setItem('planning-notif',JSON.stringify(a))}catch{}};
+const inscrire=(adresses,...l)=>turn(()=>write('abonnements.json','Notifications',d=>[...d.filter(x=>!adresses.includes(x.sub.endpoint)),...l]));
+const active=()=>abonne&&Notification.permission==='granted';
+async function abonner(){
+  const s=await (await pret).pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VAPID});
+  if(abonne?.adresse===s.endpoint&&abonne.qui===who)return;
+  await inscrire([abonne?.adresse,s.endpoint],{qui:who,sub:s.toJSON()});retenir({adresse:s.endpoint,qui:who});
+}
+function cloche(){
+  const non=pret&&Notification.permission==='denied';
+  $('notif').hidden=!pret&&!('standalone' in navigator);
+  $('cloche').hidden=!pret||non;
+  $('cloche').textContent=pret&&active()?'Couper les notifications':'Activer les notifications';
+  $('notiftxt').textContent=!pret?navigator.standalone?'Pour recevoir les notifications, cet iPhone doit avoir iOS 16.4 ou plus récent.':'Sur iPhone, les notifications s’activent depuis l’icône de l’écran d’accueil : touche Partager, puis « Sur l’écran d’accueil ». Si l’icône existe déjà et t’amène ici, supprime-la, puis remets-la.'
+    :non?'Les notifications sont bloquées pour cette page. Autorise-les dans les réglages du téléphone, puis rouvre la page.'
+    :active()?'Notifications activées sur cet appareil.':'Reçois une notification quand '+(who==='Morgan'?'Marie':'Morgan')+' ajoute une note ou des courses.';
+}
+$('cloche').onclick=async()=>{
+  $('cloche').disabled=true;
+  try{
+    if(active()){await inscrire([abonne.adresse]);await (await (await pret).pushManager.getSubscription())?.unsubscribe();retenir(null)}
+    // l'iPhone n'accepte la demande que juste après le toucher : rien d'autre avant
+    else if(await Notification.requestPermission()==='granted')await abonner();
+    cloche();
+  }catch(e){fail(e,$('notiftxt'))}
+  $('cloche').disabled=false;
+};
+if(pret)navigator.serviceWorker.onmessage=e=>{aller(e.data);if(e.data==='planning')load()};
+dessiner();show();cloche();
+// l'adresse d'envoi peut changer avec le temps : la remettre à jour sans rien demander
+if(key&&pret&&active())abonner().catch(()=>{});
 if(key){load();partager()}else ask('Le planning est privé.','Il s’ouvre avec un lien.');
 }
 </script>
