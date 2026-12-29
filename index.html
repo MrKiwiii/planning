@@ -59,6 +59,8 @@ main{display:grid;gap:20px;padding-block:26px 40px}
 /* dimanche ou férié : case grise ; un repos ou des vacances gardent leur couleur, avec un cadre gris */
 #days .ferie{background:var(--ferie);color:#fff}
 #days .cadre::before{content:"";position:absolute;inset:0;border:4px solid var(--ferie);border-radius:inherit}
+#days .anniv{font-size:15px;font-style:normal;line-height:1.2}
+#days .anniv small{margin-left:4px}
 #days .sco::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:var(--ocre)}
 #days .now b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 #days [aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
@@ -143,6 +145,7 @@ dialog input,dialog select{width:100%;min-height:50px;padding:11px 16px;border:0
 .grid{gap:6px}
 #days button{align-items:stretch;min-height:98px;padding:9px 10px;text-align:left}
 #days small{display:block}
+#days .anniv small{display:inline}
 .note{width:auto;height:auto;padding:2px 7px;border-radius:8px;background:var(--fond);color:var(--encre);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(min-width:1000px){
@@ -285,9 +288,9 @@ function holidays(y){
 }
 
 const S={m:now().slice(0,7),d:now(),edit:null};
-let loaded=false,gone=null,repos=new Set(),vac=[],sco=[],years=[],notes=[];
+let loaded=false,gone=null,repos=new Set(),vac=[],sco=[],years=[],notes=[],nes=[];
 const last=n=>n.end||n.date;
-const info=d=>({repos:repos.has(d),vac:vac.find(v=>v.du<=d&&d<=v.au),sco:sco.find(v=>v.du<=d&&d<=v.au),fer:holidays(+d.slice(0,4))[d],notes:notes.filter(n=>n.date<=d&&d<=last(n))});
+const info=d=>({repos:repos.has(d),vac:vac.find(v=>v.du<=d&&d<=v.au),sco:sco.find(v=>v.du<=d&&d<=v.au),fer:holidays(+d.slice(0,4))[d],ann:nes.filter(a=>a.jour===d.slice(5)).map(a=>a.nom).join(', '),notes:notes.filter(n=>n.date<=d&&d<=last(n))});
 const keep=l=>{notes=l.filter(n=>isDay(n.date)&&typeof n.text==='string').sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1)};
 const say=(a,b='',c='')=>{$('t1').textContent=a;$('t2').textContent=b;$('sous').textContent=c};
 
@@ -303,17 +306,19 @@ function render(){
   if(onMonth)cur.focus({preventScroll:true});
 
   const cells=Array.from({length:(at(S.m+'-01').getDay()+6)%7},()=>el('span'));
-  let nr=0,nv=0;const fer=[];
+  let nr=0,nv=0;const fer=[],ann=[];
   for(let i=1,n=new Date(y,m,0).getDate();i<=n;i++){
     const d=S.m+'-'+pad(i),x=info(d),kind=x.vac?'Vacances':x.repos?'Repos':'',gris=x.fer||!at(d).getDay();
     if(x.vac)nv++;else if(x.repos)nr++;
     if(x.fer)fer.push(fmt(d,{weekday:'long',day:'numeric'})+' ('+x.fer+')');
+    if(x.ann)ann.push(fmt(d,{weekday:'long',day:'numeric'})+' ('+x.ann+')');
     const b=el('button',{type:'button',tabIndex:d===S.d?0:-1,className:(x.vac?'vac':x.repos?'repos':gris?'ferie':'')+(gris&&kind?' cadre':'')+(x.sco?' sco':'')+(d===t?' now':'')},el('b',{textContent:i}));
     b.dataset.d=d;
     b.setAttribute('aria-pressed',d===S.d);
-    b.setAttribute('aria-label',[long(d),d===t&&'aujourd’hui',kind,x.fer,x.sco?.nom,x.notes.length&&many(x.notes.length,'note','notes')].filter(Boolean).join(', '));
+    b.setAttribute('aria-label',[long(d),d===t&&'aujourd’hui',kind,x.fer,x.ann&&'anniversaire : '+x.ann,x.sco?.nom,x.notes.length&&many(x.notes.length,'note','notes')].filter(Boolean).join(', '));
     if(kind)b.append(el('small',{textContent:kind}));
     if(x.fer)b.append(el('small',{textContent:x.fer}));
+    if(x.ann)b.append(el('i',{className:'anniv'},'🎂',el('small',{textContent:x.ann})));
     x.notes.slice(0,2).forEach(n=>b.append(el('i',{className:'note',textContent:n.text})));
     if(x.notes.length>2)b.append(el('i',{className:'note',textContent:'+ '+(x.notes.length-2)}));
     cells.push(b);
@@ -327,11 +332,12 @@ function render(){
   for(const v of sco)if(v.du.slice(0,7)<=S.m&&S.m<=v.au.slice(0,7))sum.push(sw('ocre',v.nom+' : '+range(v.du,v.au)));
   sum.push(sw('ferie','Dimanches'));
   if(fer.length)sum.push(sw('ferie',(fer.length>1?'Fériés : ':'Férié : ')+fer.join(', ')));
+  if(ann.length)sum.push('🎂 '+(ann.length>1?'Anniversaires : ':'Anniversaire : ')+ann.join(', '));
   $('sum').replaceChildren(...sum);
 
   const x=info(S.d);
   $('day').textContent=cap(long(S.d));
-  $('what').textContent=[x.vac?'Vacances '+range(x.vac.du,x.vac.au):x.repos&&'Jour de repos',x.fer&&'Férié : '+x.fer,x.sco?.nom].filter(Boolean).join('. ')||(x.notes.length?'':'Rien de noté ce jour-là.');
+  $('what').textContent=[x.vac?'Vacances '+range(x.vac.du,x.vac.au):x.repos&&'Jour de repos',x.fer&&'Férié : '+x.fer,x.ann&&'Anniversaire : '+x.ann,x.sco?.nom].filter(Boolean).join('. ')||(x.notes.length?'':'Rien de noté ce jour-là.');
   $('list').replaceChildren(...x.notes.map(n=>el('li',{},el('p',{textContent:n.text}),
     el('small',{textContent:[n.qui,n.time,n.end&&range(n.date,n.end)].filter(Boolean).join(' · ')}),
     el('div',{},el('button',{type:'button',textContent:'Modifier',onclick:()=>edit(n)}),el('button',{type:'button',textContent:'Supprimer',onclick:()=>remove(n)})))));
@@ -550,10 +556,11 @@ function show(){
 const ask=(a,b)=>{say(a,b);barre=true;show()};
 const load=()=>turn(async()=>{
   try{
-    const [p,n]=await Promise.all([read('planning.json'),read('notes.json')]);
+    const [p,n,a]=await Promise.all([read('planning.json'),read('notes.json'),read('anniversaires.json')]);
     years=Object.keys(p.data);const all=Object.values(p.data);
     repos=new Set(all.flatMap(v=>v.repos).filter(isDay));vac=all.flatMap(v=>v.vacances).filter(v=>isDay(v.du)&&isDay(v.au));sco=all.flatMap(v=>v.scolaires||[]).filter(v=>isDay(v.du)&&isDay(v.au));
-    keep(n.data);loaded=true;
+    // shortcut: {jour:'MM-JJ',nom}, chaque année ; un 29 février ne sort que les années bissextiles, à traiter si un proche est né ce jour-là
+    nes=a.data;keep(n.data);loaded=true;
     try{localStorage.setItem('planning-lien',link)}catch{}
     // favori et icône d'écran d'accueil retiennent l'adresse, pas la mémoire du navigateur
     if(!location.hash)history.replaceState(null,'','#'+link);
